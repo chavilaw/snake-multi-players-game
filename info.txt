@@ -1,3 +1,5 @@
+! all of these are copy pasteable !
+
 Terminal A start backend:
 
 cd server
@@ -9,3 +11,9 @@ Terminal B start Vite dev server:
 cd client
 npm run dev
 
+install dependencies:
+
+cd server
+npm install
+cd ../client
+npm install
