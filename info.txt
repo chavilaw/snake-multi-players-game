@@ -1,0 +1,11 @@
+Terminal A start backend:
+
+cd server
+npm start
+
+
+Terminal B start Vite dev server:
+
+cd client
+npm run dev
+
