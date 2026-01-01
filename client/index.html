@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Multiplayer Snake</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
+  <link rel="stylesheet" href="./src/styles.css">
+  <style>
+    /* Ensure sections are properly hidden */
+    section[hidden] {
+      display: none !important;
+    }
+  </style>
+
+</head>
+<body class="bg-gray-900 min-h-screen">
+  
+  <!-- Join Section -->
+  <section id="join" class="min-h-screen flex flex-col items-center justify-center py-8">
+    <div class="bg-dark flex flex-col items-center justify-center p-12 gap-4 max-w-md mx-auto rounded-xl">
+      <h1 class="font-semibold text-grey text-2xl mb-4">SnakeGame</h1>
+      
+      <div class="flex flex-col items-center justify-center gap-2 w-full">
+        <p class="text-grey">Enter your name:</p>
+        <div class="relative w-full">
+          <select 
+            id="name" 
+            class="bg-dark-input text-center border-0 rounded-md p-2 pr-8 text-white ps-2 font-semibold focus:outline-none w-full cursor-pointer appearance-none"
+          >
+            <option value="Player">Player</option>
+            <option value="Alpha">Alpha</option>
+            <option value="Bravo">Bravo</option>
+            <option value="Charlie">Charlie</option>
+            <option value="Delta">Delta</option>
+          </select>
+          <div class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
+            <svg class="w-4 h-4 text-gray-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+            </svg>
+          </div>
+        </div>
+        <p class="text-grey text-xs mt-1">Or type a custom name below</p>
+        <input 
+          id="customName" 
+          type="text" 
+          placeholder="Custom name (optional)"
+          class="bg-dark-input text-center border-0 rounded-md p-2 text-grey placeholder-gray-500 focus:outline-none w-full"
+        />
+        <button 
+          id="joinBtn"
+          class="bg-transparent text-grey mt-6 border border-grey rounded-md p-2 hover:bg-gray-800 transition w-full"
+        >
+          JOIN GAME
+        </button>
+        <div id="error" class="text-red-500 mt-2 text-sm min-h-[20px]"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lobby Section -->
+  <section id="lobby" hidden class="min-h-screen flex flex-col items-center justify-center py-8">
+    <div class="bg-dark flex flex-col items-center justify-center p-12 gap-4 max-w-md mx-auto rounded-xl">
+      <h2 class="font-semibold text-grey text-2xl">Lobby</h2>
+      
+      <div class="flex flex-col mt-3 items-center justify-center gap-3 w-full">
+        <p class="text-grey">Players in lobby (<span id="playerCount">0</span>/4):</p>
+        <div id="playersList" class="flex flex-col items-start justify-center gap-2 w-full">
+          <!-- Players will be rendered here by main.js -->
+        </div>
+        <p class="text-grey text-sm mt-6">Your color will be shown next to your name.</p>
+      </div>
+
+      <div class="flex flex-row mt-5 items-center justify-center gap-2 w-full">
+        <button 
+          id="readyBtn"
+          class="bg-transparent text-grey border border-grey rounded-md p-1 px-2 hover:bg-gray-800 transition"
+        >
+          Ready
+        </button>
+        <button 
+          id="startBtn"
+          hidden
+          class="bg-transparent text-grey border border-grey rounded-md p-1 px-2 hover:bg-gray-800 transition"
+        >
+          Start Game (host)
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game Section -->
+  <section id="game" hidden class="min-h-screen flex flex-col items-center justify-center py-8">
+    <div class="bg-dark flex flex-col items-center justify-center p-8 gap-4 max-w-4xl mx-auto rounded-xl">
+      <div id="hud" class="flex flex-row items-center justify-center gap-4 w-full flex-wrap">
+        <span id="timer" class="text-grey">Elapsed: 0s</span>
+        <span id="status" class="text-grey"></span>
+        <button 
+          id="leaveBtn"
+          class="bg-transparent text-grey border border-grey rounded-md p-1 px-2 hover:bg-gray-800 transition"
+        >
+          Leave to Lobby
+        </button>
+      </div>
+      
+      <div id="gameCanvasWrap" class="mt-4">
+        <canvas id="gameCanvas" class="bg-white border border-grey rounded-lg"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

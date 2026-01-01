@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnakeGame Lobby</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+    <div class="bg-gray-900 min-h-screen flex flex-col items-center justify-center py-8">
+        <div class="bg-dark flex flex-col items-center justify-center p-12 gap-4 max-w-md mx-auto rounded-xl">
+            <h1 class="font-semibold text-grey text-2xl">SnakeGame Lobby</h1>
+
+            <div class="flex flex-col items-center justify-center gap-2">
+                <p class="text-grey">Enter your name:</p>
+                <input 
+                    type="text" 
+                    id="playerNameInput"
+                    placeholder="...." 
+                    class="bg-dark-input text-center border-0 rounded-md p-2 text-grey placeholder-gray-500 focus:outline-none"
+                />
+                <button 
+                    id="joinButton"
+                    class="bg-transparent text-grey border border-grey rounded-md p-1 px-2 hover:bg-gray-800 transition"
+                >
+                    Join Game
+                </button>
+            </div>
+
+            <div class="flex flex-col items-center justify-center gap-3">
+                <p class="text-grey">Players in lobby (<span id="playerCount">2</span>/4):</p>
+                <div class="flex flex-col items-start justify-center gap-2" id="playersList">
+                    <!-- Players will be rendered here -->
+                </div>
+                <p class="text-grey">Waiting for more players...</p>
+            </div>
+
+            <div class="flex flex-row items-center justify-center gap-2">
+                <button class="bg-transparent text-grey border border-grey rounded-md p-1 px-2 hover:bg-gray-800 transition">
+                    Leave Game
+                </button>
+                <button 
+                    id="startGameButton"
+                    class="bg-transparent text-grey border border-grey rounded-md p-1 px-2 hover:bg-gray-800 transition"
+                    style="display: none;"
+                >
+                    Start Game
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mock data - same as React component
+        const players = [
+            { id: '1', name: 'Name', isHost: true },
+            { id: '2', name: 'guest2', isHost: false }
+        ];
+
+        // Check if current user is host
+        const currentPlayerIsHost = players.some(p => p.isHost);
+
+        // Render players list
+        function renderPlayers() {
+            const playersList = document.getElementById('playersList');
+            const playerCount = document.getElementById('playerCount');
+            
+            playerCount.textContent = players.length;
+            playersList.innerHTML = '';
+
+            players.forEach((player) => {
+                const playerElement = document.createElement('p');
+                playerElement.className = 'text-grey flex flex-row items-center gap-2';
+                
+                const icon = player.isHost ? 
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b9b9b9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path>
+                        <path d="M5 21h14"></path>
+                    </svg>` :
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b9b9b9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 10h.01"></path>
+                        <path d="M15 10h.01"></path>
+                        <path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"></path>
+                    </svg>`;
+                
+                playerElement.innerHTML = `${icon}${player.name} ${player.isHost ? '(Host)' : ''}`;
+                playersList.appendChild(playerElement);
+            });
+
+            // Show/hide Start Game button
+            const startButton = document.getElementById('startGameButton');
+            if (currentPlayerIsHost && players.length >= 2 && players.length <= 4) {
+                startButton.style.display = 'block';
+            } else {
+                startButton.style.display = 'none';
+            }
+        }
+
+        // Event listeners
+        document.getElementById('joinButton').addEventListener('click', () => {
+            const name = document.getElementById('playerNameInput').value;
+            if (name.trim()) {
+                alert(`Joining as: ${name}`);
+                // TODO: Add player to list
+            }
+        });
+
+        // Initial render
+        renderPlayers();
+    </script>
+</body>
+</html>
+

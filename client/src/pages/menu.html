@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
+    <link rel="stylesheet" href="../styles.css">
+    <style>
+        /* Toggle Switch - works without peer utilities */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #374151;
+            transition: 0.3s;
+            border-radius: 24px;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+        .toggle-switch input:checked + .toggle-slider {
+            background-color: #1976D2;
+        }
+        .toggle-switch input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+        }
+    </style>
+</head>
+<body>
+
+  <div class="container flex flex-col items-center justify-center bg-black h-auto w-auto gap-3">
+    <h1 class="semibold text-grey text-2xl gap-2">GAME MENU</h1>
+    <div class="flex flex-col items-center justify-center gap-2">
+        <div class="flex flex-col items-start justify-center gap-2">
+            <div class="flex flex-row items-center gap-2">
+                <p class="text-grey">Background Music</p>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="backgroundMusic" />
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="flex flex-row items-center gap-2">
+                <p class="text-grey">Sound Effects</p>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="soundEffects" />
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+        </div>
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      <button class="bg-transparent text-grey border border-grey rounded-md p-1 px-2">RESUME</button>
+      <button class="bg-transparent text-grey border border-grey rounded-md p-1 px-2">LEAVE</button>
+      <button class="bg-transparent text-grey border border-grey rounded-md p-1 px-2">PAUSE</button>
+      <button class="bg-transparent text-grey border border-grey rounded-md p-1 px-2">QUIT</button>
+    </div>
+  </div>
+</div>
+    
+
+  
+  <!-- Flowbite JavaScript for dropdown functionality -->
+  <script src="https://cdn.jsdelivr.net/npm/flowbite@1.8.1/dist/flowbite.min.js"></script>
+</body>
+</html>

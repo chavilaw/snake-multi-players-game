@@ -1,0 +1,26 @@
+/* Custom utility classes - shared across all HTML files */
+
+.text-grey {
+  color: #b9b9b9;
+}
+
+.border-grey {
+  border-color: #898888;
+}
+
+.bg-grey {
+  background-color: #898888;
+}
+
+.bg-dark {
+  background-color: #1e1e1e;
+}
+
+.bg-dark-input {
+  background-color: #262626;
+}
+
+.bg-black {
+  background-color: #151515;
+}
+

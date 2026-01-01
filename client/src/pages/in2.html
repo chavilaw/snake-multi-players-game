@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Multiplayer Snake</title>
+  <!-- move styling to css later -->
+  <style> 
+    body {
+      font-family: system-ui, Arial;
+      margin: 12px;
+    }
+
+    #lobby,
+    #gameCanvasWrap {
+      margin-top: 12px;
+    }
+
+    #playersList {
+      margin-top: 8px;
+    }
+
+    .playerRow {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px solid #eee;
+      align-items: center;
+    }
+
+    .swatch {
+      width: 16px;
+      height: 16px;
+      display: inline-block;
+      margin-right: 8px;
+      border-radius: 3px;
+      border: 1px solid #aaa;
+      vertical-align: middle;
+    }
+
+    canvas {
+      background: #fafafa;
+      border: 1px solid #ddd;
+      display: block;
+      margin-top: 8px;
+    }
+
+    #hud {
+      margin-top: 8px;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Multiplayer Snake</h1>
+
+  <section id="join">
+    <label for="name">Player name:</label>
+    <input id="name" list="suggestions" value="Player" />
+    <datalist id="suggestions">
+      <option value="Alpha">
+      <option value="Bravo">
+      <option value="Charlie">
+      <option value="Delta">
+    </datalist>
+    <button id="joinBtn">Join</button>
+    <div id="error" style="color:darkred;margin-top:8px;"></div>
+  </section>
+
+  <section id="lobby" hidden>
+    <h2>Lobby</h2>
+    <div>
+      <button id="readyBtn">Ready</button>
+      <button id="startBtn" hidden>Start Game (host)</button>
+    </div>
+
+    <div id="playersList"></div>
+    <div style="margin-top:8px;color:#333">Your color will be shown next to your name before the game starts.</div>
+  </section>
+
+  <section id="game" hidden>
+    <div id="hud">
+      <span id="timer">Elapsed:</span>
+      <span id="status" style="margin-left:12px"></span>
+      <button id="leaveBtn" style="margin-left:12px">Leave to Lobby</button>
+    </div>
+    <div id="gameCanvasWrap">
+      <canvas id="gameCanvas" width="900" height="600"></canvas>
+    </div>
+  </section>
+
+  <script type="module" src="/main.js"></script>
+</body>
+
+</html>
