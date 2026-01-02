@@ -11,6 +11,73 @@
     section[hidden] {
       display: none !important;
     }
+    
+    /* Toggle Switch for menu */
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 24px;
+    }
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #374151;
+      transition: 0.3s;
+      border-radius: 24px;
+    }
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.3s;
+      border-radius: 50%;
+    }
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: #1976D2;
+    }
+    .toggle-switch input:checked + .toggle-slider:before {
+      transform: translateX(24px);
+    }
+    
+    /* Modal overlay */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .modal-overlay[hidden] {
+      display: none !important;
+    }
+    .modal-content {
+      background-color: #232323;
+      border: 2px solid #898888;
+      border-radius: 8px;
+      padding: 2rem;
+      max-width: 500px;
+      width: 90%;
+      text-align: center;
+    }
   </style>
 
 </head>
@@ -94,7 +161,14 @@
     <div class="bg-dark flex flex-col items-center justify-center p-8 gap-4 max-w-4xl mx-auto rounded-xl">
       <div id="hud" class="flex flex-row items-center justify-center gap-4 w-full flex-wrap">
         <span id="timer" class="text-grey">Elapsed: 0s</span>
+        <span id="score" class="text-grey">Score: 0</span>
         <span id="status" class="text-grey"></span>
+        <button 
+          id="menuBtn"
+          class="bg-transparent text-grey border border-grey rounded-md p-1 px-2 hover:bg-gray-800 transition"
+        >
+          Menu
+        </button>
         <button 
           id="leaveBtn"
           class="bg-transparent text-grey border border-grey rounded-md p-1 px-2 hover:bg-gray-800 transition"
@@ -105,6 +179,87 @@
       
       <div id="gameCanvasWrap" class="mt-4">
         <canvas id="gameCanvas" class="bg-white border border-grey rounded-lg"></canvas>
+      </div>
+    </div>
+    
+    <!-- Menu Modal -->
+    <div id="menuModal" hidden class="modal-overlay">
+      <div class="modal-content">
+        <h1 class="font-semibold text-grey text-2xl mb-4">GAME MENU</h1>
+        <div class="flex flex-col items-center justify-center gap-4 mb-6">
+          <div class="flex flex-col items-start justify-center gap-3 w-full">
+            <div class="flex flex-row items-center justify-between w-full gap-4">
+              <p class="text-grey">Background Music</p>
+              <label class="toggle-switch">
+                <input type="checkbox" id="backgroundMusic" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="flex flex-row items-center justify-between w-full gap-4">
+              <p class="text-grey">Sound Effects</p>
+              <label class="toggle-switch">
+                <input type="checkbox" id="soundEffects" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button 
+            id="resumeBtn"
+            class="bg-transparent text-grey border border-grey rounded-md p-2 hover:bg-gray-800 transition"
+          >
+            RESUME
+          </button>
+          <button 
+            id="menuLeaveBtn"
+            class="bg-transparent text-grey border border-grey rounded-md p-2 hover:bg-gray-800 transition"
+          >
+            LEAVE
+          </button>
+          <button 
+            id="pauseBtn"
+            class="bg-transparent text-grey border border-grey rounded-md p-2 hover:bg-gray-800 transition"
+          >
+            PAUSE
+          </button>
+          <button 
+            id="quitBtn"
+            class="bg-transparent text-grey border border-grey rounded-md p-2 hover:bg-gray-800 transition"
+          >
+            QUIT
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Result Modal -->
+    <div id="resultModal" hidden class="modal-overlay">
+      <div class="modal-content">
+        <h1 class="text-grey text-3xl font-semibold mb-4">Game Over</h1>
+        <div class="flex flex-col items-center justify-center gap-3 mb-6">
+          <p class="text-grey text-xl">
+            Winner: <span id="winnerName" class="text-white font-bold">-</span>
+          </p>
+          <p class="text-grey">
+            Final Score: <span id="finalScore" class="text-white">0 points</span>
+          </p>
+          <p id="pauseInfo" class="text-grey text-sm hidden">Game paused by: <span id="pausedBy"></span></p>
+        </div>
+        <div class="flex flex-col gap-2">
+          <button 
+            id="playAgainBtn"
+            class="bg-transparent text-grey border border-grey rounded-md p-2 hover:bg-gray-800 transition"
+          >
+            Play Again
+          </button>
+          <button 
+            id="resultLeaveBtn"
+            class="bg-transparent text-grey border border-grey rounded-md p-2 hover:bg-gray-800 transition"
+          >
+            Leave Game
+          </button>
+        </div>
       </div>
     </div>
   </section>

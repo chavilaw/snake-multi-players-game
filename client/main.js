@@ -1,5 +1,5 @@
 import { io } from "socket.io-client";
-
+import { soundManager } from './soundManager.js';
 const socket = io();
 
 // DOM refs
@@ -8,6 +8,8 @@ const nameSelect = document.getElementById('name');
 const customNameInput = document.getElementById('customName');
 const joinBtn = document.getElementById('joinBtn');
 const errorDiv = document.getElementById('error');
+
+const soundEffectsToggle = document.getElementById('soundEffects');
 
 const lobbySection = document.getElementById('lobby');
 const playersList = document.getElementById('playersList');
@@ -181,6 +183,7 @@ function renderLoop() {
   drawInterpolatedState(renderState);
 }
 
+// UI rendering functions
 function renderLobbyPlayers(players) {
   playersList.innerHTML = '';
   const playerCount = document.getElementById('playerCount');
@@ -235,7 +238,6 @@ socket.on('lobby:joinResult', (res) => {
   }
   errorDiv.textContent = '';
   myPlayer = res.player;
-  // show the users color in the UI
   joinSection.hidden = true;
   lobbySection.hidden = false;
   renderLobbyPlayers(res.players || []);
@@ -271,6 +273,7 @@ socket.on('game:started', (info) => {
   statusSpan.textContent = 'Game running';
   // make sure render loop is running
   startRenderLoop();
+  soundManager.play('gameStart');
 });
 
 socket.on('game:state', (state) => {
@@ -300,6 +303,7 @@ socket.on('game:ended', (payload) => {
   }, 8000);
 });
 
+// Button event listeners
 joinBtn.addEventListener('click', () => {
   // Use custom name if provided, otherwise use selected name
   const customName = (customNameInput?.value || '').trim();
@@ -344,6 +348,12 @@ function fitCanvas() {
   canvas.width = cellSize * grid.w;
   canvas.height = cellSize * grid.h;
 }
+
+// Sound effect toggles
+soundEffectsToggle.checked = soundManager.soundEffectsEnabled;
+soundEffectsToggle.addEventListener('change', () => {
+  soundManager.setSoundEffectsEnabled(soundEffectsToggle.checked);
+});
 
 window.addEventListener('resize', () => { if (!gameSection.hidden) fitCanvas(); });
 
