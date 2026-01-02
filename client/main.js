@@ -24,20 +24,172 @@ const leaveBtn = document.getElementById('leaveBtn');
 let myPlayer = null;
 let lastLobbyPlayers = [];
 let currentGameState = null;
+let lastGameState = null;          // previous server state used for interpolation
+let lastStateRecvTs = 0;          // timestamp when currentGameState was received
+let rafId = null;
+
 let grid = { w: 30, h: 20 };
 let cellSize = 20;
-let tickMs = 125;
+let tickMs = 125; // will be overwritten by game:started if server sends tickMs
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+// build an interpolated "render state" between last and current server states
+function interpolateStates(prev, curr, alpha) {
+  // if we dont have a prev state, return curr 
+  if (!prev) return curr;
+
+  // interpolate elapsedMs
+  const elapsedMs = ('elapsedMs' in prev && 'elapsedMs' in curr)
+    ? lerp(prev.elapsedMs, curr.elapsedMs, alpha)
+    : curr.elapsedMs || 0;
+
+  // foods: choose curr
+  const foods = curr.foods || [];
+
+  // players: for each player in curr, attempt to interpolate snake segments
+  const players = (curr.players || []).map(pCurr => {
+    const pPrev = (prev.players || []).find(x => x.id === pCurr.id);
+    if (!pPrev || !pPrev.snake || !pCurr.snake) {
+      // no previous or dead/respawned -> use current state 
+      return {
+        id: pCurr.id,
+        name: pCurr.name,
+        color: pCurr.color,
+        alive: !!pCurr.alive,
+        snake: (pCurr.snake || []).map(s => ({ x: s.x, y: s.y }))
+      };
+    }
+
+    // if snake lengths match, interpolate each corresponding segment
+    if (pPrev.snake.length === pCurr.snake.length) {
+      const snake = pCurr.snake.map((segCurr, i) => {
+        const segPrev = pPrev.snake[i];
+        return {
+          x: lerp(segPrev.x, segCurr.x, alpha),
+          y: lerp(segPrev.y, segCurr.y, alpha)
+        };
+      });
+      return {
+        id: pCurr.id,
+        name: pCurr.name,
+        color: pCurr.color,
+        alive: !!pCurr.alive,
+        snake
+      };
+    }
+
+    // length changed (growth or death) -> fall back to snapping to current positions
+    return {
+      id: pCurr.id,
+      name: pCurr.name,
+      color: pCurr.color,
+      alive: !!pCurr.alive,
+      snake: (pCurr.snake || []).map(s => ({ x: s.x, y: s.y }))
+    };
+  });
+
+  return { players, foods, elapsedMs };
+}
+
+// Draw an interpolated render-state (x,y may be fractional)
+function drawInterpolatedState(state) {
+  if (!state) return;
+  const players = state.players || [];
+  const foods = state.foods || [];
+  const elapsedMs = state.elapsedMs || 0;
+  timerSpan.textContent = `Elapsed: ${Math.floor(elapsedMs / 1000)}s`;
+
+  // clear
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // draw foods
+  for (const f of foods) {
+    drawCellFloat(f.x, f.y, '#e63946');
+  }
+
+  // body segments (draw lighter for tail)
+  for (const p of players) {
+    if (!p.snake || p.snake.length === 0) continue;
+    for (let i = p.snake.length - 1; i >= 0; i--) {
+      const seg = p.snake[i];
+      const alphaFade = 1 - (i / Math.max(p.snake.length, 8)) * 0.6;
+      const color = p.color || '#666';
+      ctx.fillStyle = colorWithAlpha(color, alphaFade);
+      drawCellFloat(seg.x, seg.y, ctx.fillStyle);
+    }
+  }
+
+  // heads (draw on top)
+  const myId = myPlayer ? myPlayer.id : null;
+  for (const p of players) {
+    if (!p.snake || p.snake.length === 0) continue;
+    const head = p.snake[0];
+    const color = p.color || '#666';
+    drawCellFloat(head.x, head.y, color);
+    ctx.lineWidth = (p.id === myId) ? 3 : 1;
+    ctx.strokeStyle = (p.id === myId) ? '#ffd166' : '#222';
+    // strokeRect with float coords
+    ctx.strokeRect(head.x * cellSize + 0.5, head.y * cellSize + 0.5, cellSize - 1, cellSize - 1);
+  }
+}
+
+// draw a rectangle at possibly fractional grid coordinates (smooth)
+function drawCellFloat(x, y, fill) {
+  ctx.fillStyle = fill;
+  ctx.fillRect(x * cellSize + 1, y * cellSize + 1, cellSize - 2, cellSize - 2);
+}
+
+function colorWithAlpha(hex, a) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+function startRenderLoop() {
+  if (rafId) return;
+  rafId = requestAnimationFrame(renderLoop);
+}
+
+function stopRenderLoop() {
+  if (!rafId) return;
+  cancelAnimationFrame(rafId);
+  rafId = null;
+}
+
+function renderLoop() {
+  rafId = requestAnimationFrame(renderLoop);
+
+  if (!currentGameState) return;
+
+  // if no previous state, draw the current state snapped
+  const now = Date.now();
+  const baseTs = lastStateRecvTs || now;
+  const prev = lastGameState;
+  const curr = currentGameState;
+
+  // determine alpha based on tickMs
+  const denom = Math.max(1, tickMs);
+  const elapsedSinceRecv = now - baseTs;
+  const alpha = prev ? clamp(elapsedSinceRecv / denom, 0, 1) : 1;
+
+  const renderState = interpolateStates(prev, curr, alpha);
+  drawInterpolatedState(renderState);
+}
 
 function renderLobbyPlayers(players) {
   playersList.innerHTML = '';
   const playerCount = document.getElementById('playerCount');
   if (playerCount) playerCount.textContent = players.length;
-  
+
   players.forEach(p => {
     const playerElement = document.createElement('p');
     playerElement.className = 'text-grey flex flex-row items-center gap-2';
-    
-    const icon = p.isHost ? 
+    const icon = p.isHost ?
       `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b9b9b9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path>
         <path d="M5 21h14"></path>
@@ -47,7 +199,6 @@ function renderLobbyPlayers(players) {
         <path d="M15 10h.01"></path>
         <path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"></path>
       </svg>`;
-    
     const swatch = `<span class="w-4 h-4 rounded inline-block mr-2" style="background:${p.color}"></span>`;
     const readyStatus = p.ready ? '<span class="text-green-400 ml-2">✓ Ready</span>' : '<span class="text-gray-500 ml-2">Not ready</span>';
     playerElement.innerHTML = `${icon}${swatch}<strong>${escapeHtml(p.name)}</strong>${p.isHost ? ' (Host)' : ''}${readyStatus}`;
@@ -56,7 +207,7 @@ function renderLobbyPlayers(players) {
 }
 
 function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (m) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  return String(s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
 
 function updateControls() {
@@ -118,14 +269,20 @@ socket.on('game:started', (info) => {
   lobbySection.hidden = true;
   gameSection.hidden = false;
   statusSpan.textContent = 'Game running';
+  // make sure render loop is running
+  startRenderLoop();
 });
 
-// draw game state = server sends elapsedMs (timer)
 socket.on('game:state', (state) => {
+  // shift states: last <- current, current <- new
+  lastGameState = currentGameState ? structuredClone(currentGameState) : null;
   currentGameState = state;
-  drawGameState(state);
+  lastStateRecvTs = Date.now();
+  // make sure render loop is running
+  startRenderLoop();
 });
 
+// end screen handling
 socket.on('game:ended', (payload) => {
   const winner = payload.winner;
   if (winner) {
@@ -133,10 +290,13 @@ socket.on('game:ended', (payload) => {
   } else {
     statusSpan.textContent = 'Game ended. No winner.';
   }
+  // stop animation (show final state, then return to lobby)
   setTimeout(() => {
     gameSection.hidden = true;
     lobbySection.hidden = false;
     currentGameState = null;
+    lastGameState = null;
+    stopRenderLoop();
   }, 8000);
 });
 
@@ -145,7 +305,6 @@ joinBtn.addEventListener('click', () => {
   const customName = (customNameInput?.value || '').trim();
   const selectedName = nameSelect.value || '';
   const name = customName || selectedName;
-  
   if (!name) { errorDiv.textContent = 'Enter a name.'; return; }
   socket.emit('lobby:tryJoin', { name });
 });
@@ -188,65 +347,4 @@ function fitCanvas() {
 
 window.addEventListener('resize', () => { if (!gameSection.hidden) fitCanvas(); });
 
-function drawGameState(state) {
-  if (!state) return;
-  const players = state.players || [];
-  const foods = state.foods || [];
-  const elapsedMs = state.elapsedMs || 0;
-  timerSpan.textContent = `Elapsed: ${Math.floor(elapsedMs / 1000)}s`;
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  for (const f of foods) {
-    drawCell(f.x, f.y, '#e63946');
-  }
-
-  const myId = myPlayer ? myPlayer.id : null;
-  for (const p of players) {
-    if (!p.snake || p.snake.length === 0) continue;
-    for (let i = p.snake.length - 1; i >= 0; i--) {
-      const seg = p.snake[i];
-      const alpha = 1 - (i / Math.max(p.snake.length, 8)) * 0.6;
-      const color = p.color || '#666';
-      ctx.fillStyle = colorWithAlpha(color, alpha);
-      drawCell(seg.x, seg.y, ctx.fillStyle);
-    }
-  }
-
-  for (const p of players) {
-    if (!p.snake || p.snake.length === 0) continue;
-    const head = p.snake[0];
-    const color = p.color || '#666';
-    drawCell(head.x, head.y, color);
-    ctx.lineWidth = (p.id === myId) ? 3 : 1;
-    ctx.strokeStyle = (p.id === myId) ? '#ffd166' : '#222';
-    ctx.strokeRect(head.x * cellSize + 0.5, head.y * cellSize + 0.5, cellSize - 1, cellSize - 1);
-  }
-}
-
-function colorWithAlpha(hex, a) {
-  const r = parseInt(hex.slice(1,3),16);
-  const g = parseInt(hex.slice(3,5),16);
-  const b = parseInt(hex.slice(5,7),16);
-  return `rgba(${r},${g},${b},${a})`;
-}
-
-function drawCell(x,y, fill) {
-  ctx.fillStyle = fill;
-  ctx.fillRect(x * cellSize + 1, y * cellSize + 1, cellSize - 2, cellSize - 2);
-}
-
 fitCanvas();
-
-// keep lobby -> client lobby state updated
-socket.on('lobby:state', ({ players }) => {
-  renderLobbyPlayers(players || []);
-  if (myPlayer) {
-    const p = (players || []).find(x => x.id === myPlayer.id);
-    if (p) myPlayer = p;
-    else myPlayer = null;
-  }
-  updateControls();
-});
