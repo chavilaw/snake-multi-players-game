@@ -9,9 +9,9 @@ class SoundManager {
     }
     
     initSounds() {
-        this.sounds.eat = new Audio('/audio/eat.mp3'),
-        this.sounds.hit = new Audio('/audio/collision.mp3'),
-        this.sounds.gameStart = new Audio('/audio/start.mp3')
+        this.sounds.eat = new Audio('/audio/eat.mp3');
+        this.sounds.hit = new Audio('/audio/collision.mp3');
+        this.sounds.gameStart = new Audio('/audio/start.mp3');
     }
     
     play(soundName) {
