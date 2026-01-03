@@ -9,6 +9,19 @@ const customNameInput = document.getElementById('customName');
 const joinBtn = document.getElementById('joinBtn');
 const errorDiv = document.getElementById('error');
 
+const menuModal = document.getElementById('menuModal');
+const menuBtn = document.getElementById('menuBtn');
+const resumeBtn = document.getElementById('resumeBtn');
+const menuLeaveBtn = document.getElementById('menuLeaveBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const quitBtn = document.getElementById('quitBtn');
+
+const resultModal = document.getElementById('resultModal');
+const winnerNameSpan = document.getElementById('winnerName');
+const finalScoreSpan = document.getElementById('finalScore');
+const playAgainBtn = document.getElementById('playAgainBtn');
+const resultLeaveBtn = document.getElementById('resultLeaveBtn');
+
 const soundEffectsToggle = document.getElementById('soundEffects');
 
 const lobbySection = document.getElementById('lobby');
@@ -20,6 +33,7 @@ const gameSection = document.getElementById('game');
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const timerSpan = document.getElementById('timer');
+const scoreSpan = document.getElementById('score');
 const statusSpan = document.getElementById('status');
 const leaveBtn = document.getElementById('leaveBtn');
 
@@ -102,6 +116,16 @@ function drawInterpolatedState(state) {
   const foods = state.foods || [];
   const elapsedMs = state.elapsedMs || 0;
   timerSpan.textContent = `Elapsed: ${Math.floor(elapsedMs / 1000)}s`;
+
+  // Score update
+  if (myPlayer) {
+    const currPlayer = players.find(p => p.id === myPlayer.id);
+    if (currPlayer && currPlayer.snake) {
+      scoreSpan.textContent = `Score: ${currPlayer.snake.length}`;
+    } else {
+      scoreSpan.textContent = 'Score: 0';
+    }
+  }
 
   // clear
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -277,30 +301,77 @@ socket.on('game:started', (info) => {
 });
 
 socket.on('game:state', (state) => {
+  // Save the previous state for comparison
+  const prevStateForComparison = currentGameState;
+
   // shift states: last <- current, current <- new
   lastGameState = currentGameState ? structuredClone(currentGameState) : null;
   currentGameState = state;
   lastStateRecvTs = Date.now();
   // make sure render loop is running
   startRenderLoop();
+
+  // Comparison Logic
+  if (!myPlayer) return;
+  const currentPlayer = state.players?.find(p => p.id === myPlayer.id);
+  if (!currentPlayer) return;
+
+  if (prevStateForComparison) {
+    // Use the eat sound effect (if the player ate food)
+    const prevPlayer = prevStateForComparison.players?.find(p => p.id === myPlayer.id);
+    const prevLength = prevPlayer?.snake?.length || 0;
+    const currLength = currentPlayer?.snake?.length || 0;
+    if (currLength > prevLength) {
+      soundManager.play('eat');
+    }
+    // Use the hit sound effect (if the player died)
+    if (prevPlayer) {
+      const prevAlive = prevPlayer.alive ?? false;
+      const currAlive = currentPlayer.alive || false;
+      if (!currAlive && prevAlive) {
+        soundManager.play('hit');
+      }
+    }
+  }
 });
 
 // end screen handling
 socket.on('game:ended', (payload) => {
+  // Winner's score = snake length
   const winner = payload.winner;
+  let winnerScore = 0;
+
   if (winner) {
-    statusSpan.textContent = `Game ended. Winner: ${winner.name}`;
+    // Find the winner from the final array
+    const winnerData = payload.final.find(p => p.id === winner.id);
+    if (winnerData) {
+      winnerScore = winnerData.length;
+    }
+    winnerNameSpan.textContent = winner.name;
   } else {
-    statusSpan.textContent = 'Game ended. No winner.';
+    winnerNameSpan.textContent = 'Game ended. No winner.';
+    winnerScore = 0; // No winner = 0 points
   }
-  // stop animation (show final state, then return to lobby)
-  setTimeout(() => {
-    gameSection.hidden = true;
-    lobbySection.hidden = false;
-    currentGameState = null;
-    lastGameState = null;
-    stopRenderLoop();
-  }, 8000);
+  finalScoreSpan.textContent = `${winnerScore} points`;
+
+  resultModal.hidden = false;
+  stopRenderLoop();
+}); 
+
+// Pause message
+socket.on('game:paused', ({ playerName }) => {
+  // Display message to all players
+  statusSpan.textContent = `Game paused by ${playerName}`;
+});
+
+// Resume message
+socket.on('game:resumed', ({ playerName }) => {
+  statusSpan.textContent = `Game resumed by ${playerName}`;
+});
+
+// Quit message
+socket.on('game:playerQuit', ({ playerName }) => {
+  statusSpan.textContent = `Game quit by ${playerName}`;
 });
 
 // Button event listeners
@@ -325,6 +396,85 @@ startBtn.addEventListener('click', () => {
 leaveBtn.addEventListener('click', () => {
   location.reload();
 });
+
+// Play again btn
+if (playAgainBtn) {
+  playAgainBtn.addEventListener('click', () => {
+    resultModal.hidden = true;
+    gameSection.hidden = true;
+    lobbySection.hidden = false;
+    // Clear game state variables
+    currentGameState = null;
+    lastGameState = null;
+  });
+}
+
+// Result leave btn
+if (resultLeaveBtn) {
+  resultLeaveBtn.addEventListener('click', () => {
+    socket.disconnect();
+    location.reload();
+  });
+}
+// Close result modal
+if (resultModal) {
+  resultModal.addEventListener('click', (e) => {
+    if (e.target === resultModal) {
+      resultModal.hidden = true;
+    }
+  });
+}
+
+// Open the menu table
+if (menuBtn) {
+  menuBtn.addEventListener('click', () => {
+    menuModal.hidden = false;
+  });
+}
+// Resume game + leave menu
+if (resumeBtn) {
+  resumeBtn.addEventListener('click', () => {
+    menuModal.hidden = true;
+    socket.emit('player:resume'); // send resume request to server
+  });
+}
+
+// Close menu when clicking outside (on the dark overlay)
+if (menuModal) {
+  menuModal.addEventListener('click', (e) => {
+    if (e.target === menuModal) {
+      menuModal.hidden = true;
+    }
+  });
+}
+// Leave game + disconnect
+if (menuLeaveBtn) {
+  menuLeaveBtn.addEventListener('click', () => {
+    socket.disconnect(); 
+    location.reload();
+  });
+}
+
+// Pause the game
+if (pauseBtn) {
+  pauseBtn.addEventListener('click', () => {
+    menuModal.hidden = true;
+    socket.emit('player:pause'); // send pause request to server
+  });
+} 
+
+// Quit the game + back to lobby
+if (quitBtn) {
+  quitBtn.addEventListener('click', () => {
+    if (confirm('Are you sure you want to quit the game?')) {
+      socket.emit('player:quit'); // send quit to server
+      setTimeout(() => {
+        location.reload();
+      }, 500); 
+    }
+  });
+}
+
 
 window.addEventListener('keydown', (ev) => {
   if (!currentGameState) return;

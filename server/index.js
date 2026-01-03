@@ -27,7 +27,8 @@ const names = new Set();
 const COLORS = ["#e63946", "#3096beff", "#26bb46ff", "#e4c829ff"]; // up to 4 different colors
 
 let gameInterval = null;
-let gameRunning = false;
+let gameRunning = false; 
+let gamePaused = false; // from menu btn
 let gameStartedAt = null;
 let foods = []; // array of {x,y}
 
@@ -94,8 +95,9 @@ function allPlayers() { return Array.from(players.values()); }
 
 function startGame() {
     if (gameRunning) return;
+    gamePaused = false;
     if (players.size === 0) return;
-
+    
     foods = [];
     spawnFood();
     spawnFood();
@@ -151,6 +153,9 @@ function endGame(reason) {
 }
 
 function gameTick() {
+    // if game is paused, do not update the game
+    if (gamePaused) return;
+
     const now = Date.now();
     // apply direction updates with 180-degree check
     for (const p of players.values()) {
@@ -369,6 +374,46 @@ io.on('connection', (socket) => {
             return;
         }
         startGame();
+    });
+    
+    // pause game
+    socket.on('player:pause', () => {
+        const p = players.get(socket.id);
+        if (!p || !gameRunning) {
+            return;
+        } else {
+            gamePaused = true;
+            io.emit('game:paused', { playerName: p.name });
+            console.log(`Game paused by ${p.name}`);
+        }
+    });
+
+    // quit game
+    socket.on('player:quit', () => {
+        const p = players.get(socket.id);
+        if (!p || !gameRunning) {
+            return;
+        } else {
+            io.emit('game:playerQuit', { playerName: p.name });
+            p.alive = false; // player is dead
+            p.snake = null;
+            // update other players
+            broadcastGameStateImmediate();
+            socket.disconnect();
+            console.log(`Game quit by ${p.name}`);
+        }
+    });
+
+    // resume game
+    socket.on('player:resume', () => {
+        const p = players.get(socket.id);
+        if (!p || !gameRunning || !gamePaused) {
+            return;
+        } else {
+            gamePaused = false;
+            io.emit('game:resumed', { playerName: p.name });
+            console.log(`Game resumed by ${p.name}`);
+        }
     });
 
     socket.on('disconnect', () => {
