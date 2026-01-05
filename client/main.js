@@ -24,6 +24,9 @@ const resultLeaveBtn = document.getElementById('resultLeaveBtn');
 
 const soundEffectsToggle = document.getElementById('soundEffects');
 
+const scoreboard = document.getElementById('scoreboard');
+const playersScoreList = document.getElementById('playersScoreList');
+
 const lobbySection = document.getElementById('lobby');
 const playersList = document.getElementById('playersList');
 const readyBtn = document.getElementById('readyBtn');
@@ -126,6 +129,8 @@ function drawInterpolatedState(state) {
       scoreSpan.textContent = 'Score: 0';
     }
   }
+  // Update scoreboard for all
+  renderPlayerScores(players);
 
   // clear
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -236,6 +241,40 @@ function renderLobbyPlayers(players) {
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
+
+function renderPlayerScores(players) {
+  if (!playersScoreList) return;
+
+  // Clear existing scores
+  playersScoreList.innerHTML = '';
+
+  // Sort players by scores
+  const sorted = [...players].sort((a, b) => {
+    const scoreA = a.snake ? a.snake.length : 0;
+    const scoreB = b.snake ? b.snake.length : 0;
+    if (scoreB != scoreA) return scoreB - scoreA; // higher first
+    return a.name.localeCompare(b.name); // alphabetically if tie
+  });
+
+  // Scoreboard for all players
+  sorted.forEach(p => {
+    const score = p.snake ? p.snake.length : 0;
+    const isAlive = p.alive !== false;
+    const isMe = myPlayer && p.id === myPlayer.id;
+
+    const playerScoreElement = document.createElement('div');
+    playerScoreElement.className = `flex flex-row items-center gap-2 px-3 py-2 rounded border ${isMe ? 'border-yellow-400' : 'border-grey'}`;
+
+    const colorSwatch = `<span class="w-4 h-4 rounded inline-block" style="background:${p.color || '#666'}"></span>`;
+    const name = `<span class="text-grey ${isMe ? 'font-bold' : ''}">${escapeHtml(p.name)}</span>`;
+    const scoreText = `<span class="text-white font-semibold">${score}</span>`;
+    const status = isAlive ? '' : '<span class="text-red-400 text-xs ml-1">(Dead)</span>';
+    
+    playerScoreElement.innerHTML = `${colorSwatch}${name}: ${scoreText}${status}`;
+    playersScoreList.appendChild(playerScoreElement);
+  });
+}
+
 
 function updateControls() {
   if (!myPlayer) {
