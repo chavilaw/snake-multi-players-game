@@ -11,6 +11,17 @@
     section[hidden] {
       display: none !important;
     }
+
+    #gameGrid {
+      display: grid;
+      grid-template-columns: repeat(30, 1fr);
+      grid-template-rows: repeat(20, 1fr);
+    }
+
+    .grid-cell {
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      aspect-ratio: 1;
+    }
     
     /* Toggle Switch for menu */
     .toggle-switch {
@@ -187,7 +198,8 @@
     
       
       <div id="gameCanvasWrap" class="mt-4">
-        <canvas id="gameCanvas" class="bg-white border border-grey rounded-lg"></canvas>
+        <div id="gameGrid" class="bg-white border border-grey rounded-lg game-grid"></div>
+        <!-- 600 cell divs will be created here by JavaScript later -->
       </div>
     </div>
     

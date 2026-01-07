@@ -33,8 +33,7 @@ const readyBtn = document.getElementById('readyBtn');
 const startBtn = document.getElementById('startBtn');
 
 const gameSection = document.getElementById('game');
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
+const gameGrid = document.getElementById('gameGrid');
 const timerSpan = document.getElementById('timer');
 const scoreSpan = document.getElementById('score');
 const statusSpan = document.getElementById('status');
@@ -53,6 +52,71 @@ let tickMs = 125; // will be overwritten by game:started if server sends tickMs
 
 function lerp(a, b, t) { return a + (b - a) * t; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+// Check if gameGrid exits
+function initGrid() {
+  if (!gameGrid) {
+    console.error('gameGrid element not found');
+    return;
+  }
+  // Clear existing cells
+  gameGrid.innerHTML = '';
+
+  const cells = [];
+  
+  // Loop to generate 600 cell divs
+  for (let y = 0; y < grid.h; y++) {
+    for (let x = 0; x < grid.w; x++) {
+      const cell = document.createElement('div');
+      cell.className = 'grid-cell';
+      cell.setAttribute('data-x', x);
+      cell.setAttribute('data-y', y);
+      cell.style.backgroundColor = '#ffffff';
+      gameGrid.appendChild(cell);
+      cells.push(cell);
+    }
+  }
+  console.log('Grid initialized with 600 cells');
+  window.gridCells = cells;
+}
+// Get cell by cood
+function getCell(x, y) {
+
+  if (x < 0 || x >= grid.w || y < 0 || y >= grid.h) {
+    return null;  
+  }
+  const index = y * grid.w + x;
+  // Get cell from array
+  if (window.gridCells && window.gridCells[index]) {
+    return window.gridCells[index];
+  }
+  return gameGrid.querySelector(`[data-x="${x}"][data-y="${y}"]`);
+}
+
+// Update Cell
+function updateCell(x, y, color, opacity, border) {
+  const cell = getCell(x, y);
+  if (!cell) return;
+
+  if (color.startsWith('rgba')) {
+    cell.style.backgroundColor = color;
+  } else if (opacity !== undefined && opacity < 1){
+    // Hex to rgba
+    const rgba = colorWithAlpha(color, opacity);
+    cell.style.backgroundColor = rgba;
+  } else {
+    cell.style.backgroundColor = color;
+  }
+
+  if (opacity !== undefined) {
+    cell.style.opacity = opacity;
+  }
+
+  // Snake heads
+  if (border) {
+    cell.style.border = border;
+  }
+}
 
 // build an interpolated "render state" between last and current server states
 function interpolateStates(prev, curr, alpha) {
@@ -133,13 +197,19 @@ function drawInterpolatedState(state) {
   renderPlayerScores(players);
 
   // clear
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (window.gridCells) {
+    window.gridCells.forEach(cell => {
+      cell.style.backgroundColor = '#ffffff';
+      cell.style.opacity = '1';
+      cell.style.border = 'none';
+    });
+  }
 
   // draw foods
   for (const f of foods) {
-    drawCellFloat(f.x, f.y, '#e63946');
+    const x = Math.floor(f.x);
+    const y = Math.floor(f.y);
+    updateCell(x, y, '#e63946');
   }
 
   // body segments (draw lighter for tail)
@@ -147,10 +217,13 @@ function drawInterpolatedState(state) {
     if (!p.snake || p.snake.length === 0) continue;
     for (let i = p.snake.length - 1; i >= 0; i--) {
       const seg = p.snake[i];
-      const alphaFade = 1 - (i / Math.max(p.snake.length, 8)) * 0.6;
+      const x = Math.floor(seg.x);
+      const y = Math.floor(seg.y);
+      const alphaFade = 1 - (i / Math.max(p.snake.length, 8)) * 0.6; 
       const color = p.color || '#666';
-      ctx.fillStyle = colorWithAlpha(color, alphaFade);
-      drawCellFloat(seg.x, seg.y, ctx.fillStyle);
+
+      const rgbaColor = colorWithAlpha(color, alphaFade);
+      updateCell(x, y, rgbaColor);
     }
   }
 
@@ -159,19 +232,18 @@ function drawInterpolatedState(state) {
   for (const p of players) {
     if (!p.snake || p.snake.length === 0) continue;
     const head = p.snake[0];
+    const x = Math.floor(head.x);
+    const y = Math.floor(head.y);
     const color = p.color || '#666';
-    drawCellFloat(head.x, head.y, color);
-    ctx.lineWidth = (p.id === myId) ? 3 : 1;
-    ctx.strokeStyle = (p.id === myId) ? '#ffd166' : '#222';
-    // strokeRect with float coords
-    ctx.strokeRect(head.x * cellSize + 0.5, head.y * cellSize + 0.5, cellSize - 1, cellSize - 1);
-  }
-}
 
-// draw a rectangle at possibly fractional grid coordinates (smooth)
-function drawCellFloat(x, y, fill) {
-  ctx.fillStyle = fill;
-  ctx.fillRect(x * cellSize + 1, y * cellSize + 1, cellSize - 2, cellSize - 2);
+    // Border style based on ur snake or not
+    const isMySnake = (p.id === myId);
+    const borderWidth = isMySnake ? '3px' : '1px';
+    const borderColor = isMySnake ? '#ffd166' : '#222';
+    const border = `${borderWidth} solid ${borderColor}`;
+
+    updateCell(x, y, color, undefined, border);
+  }
 }
 
 function colorWithAlpha(hex, a) {
@@ -330,7 +402,8 @@ socket.on('host:startRejected', (info) => {
 socket.on('game:started', (info) => {
   grid = info.grid || grid;
   tickMs = info.tickMs || tickMs;
-  fitCanvas();
+  fitGrid();
+  initGrid();
   lobbySection.hidden = true;
   gameSection.hidden = false;
   statusSpan.textContent = 'Game running';
@@ -530,13 +603,24 @@ window.addEventListener('keydown', (ev) => {
 });
 
 // canvas drawing
-function fitCanvas() {
+function fitGrid() {
+
+  if (!gameGrid) return;
+
   const maxW = Math.min(900, window.innerWidth - 40);
   const maxH = Math.min(600, window.innerHeight - 200);
   cellSize = Math.floor(Math.min(maxW / grid.w, maxH / grid.h));
-  canvas.width = cellSize * grid.w;
-  canvas.height = cellSize * grid.h;
+  
+  // Calculate total grid size
+  const gridWidth = cellSize * grid.w;   // 30 columns
+  const gridHeight = cellSize * grid.h;  // 20 rows
+
+  // Set the grid container size
+  gameGrid.style.width = gridWidth + 'px';
+  gameGrid.style.height = gridHeight + 'px';
+  console.log('Grid resized to', gridWidth, 'x', gridHeight);
 }
+
 
 // Sound effect toggles
 soundEffectsToggle.checked = soundManager.soundEffectsEnabled;
@@ -544,6 +628,7 @@ soundEffectsToggle.addEventListener('change', () => {
   soundManager.setSoundEffectsEnabled(soundEffectsToggle.checked);
 });
 
-window.addEventListener('resize', () => { if (!gameSection.hidden) fitCanvas(); });
+window.addEventListener('resize', () => { if (!gameSection.hidden) fitGrid(); });
 
-fitCanvas();
+fitGrid();
+initGrid();
