@@ -71,13 +71,18 @@ function initGrid() {
       cell.className = 'grid-cell';
       cell.setAttribute('data-x', x);
       cell.setAttribute('data-y', y);
-      cell.style.backgroundColor = '#ffffff';
+      cell.style.backgroundColor = '#000000';
       gameGrid.appendChild(cell);
       cells.push(cell);
     }
   }
   console.log('Grid initialized with 600 cells');
   window.gridCells = cells;
+  
+  // Show grid after initialization to prevent flash
+  if (gameGrid) {
+    gameGrid.classList.add('initialized');
+  }
 }
 // Get cell by cood
 function getCell(x, y) {
@@ -182,15 +187,15 @@ function drawInterpolatedState(state) {
   const players = state.players || [];
   const foods = state.foods || [];
   const elapsedMs = state.elapsedMs || 0;
-  timerSpan.textContent = `Elapsed: ${Math.floor(elapsedMs / 1000)}s`;
+  timerSpan.textContent = `${Math.floor(elapsedMs / 1000)}s`;
 
   // Score update
   if (myPlayer) {
     const currPlayer = players.find(p => p.id === myPlayer.id);
     if (currPlayer && currPlayer.snake) {
-      scoreSpan.textContent = `Score: ${currPlayer.snake.length}`;
+      scoreSpan.textContent = `${currPlayer.snake.length}`;
     } else {
-      scoreSpan.textContent = 'Score: 0';
+      scoreSpan.textContent = '0';
     }
   }
   // Update scoreboard for all
@@ -199,9 +204,10 @@ function drawInterpolatedState(state) {
   // clear
   if (window.gridCells) {
     window.gridCells.forEach(cell => {
-      cell.style.backgroundColor = '#ffffff';
+      cell.style.backgroundColor = '#000000';
       cell.style.opacity = '1';
-      cell.style.border = 'none';
+      // Keep grid lines visible - don't remove border
+      // cell.style.border = 'none'; // Removed to keep grid lines visible
     });
   }
 
@@ -335,14 +341,14 @@ function renderPlayerScores(players) {
     const isMe = myPlayer && p.id === myPlayer.id;
 
     const playerScoreElement = document.createElement('div');
-    playerScoreElement.className = `flex flex-row items-center gap-2 px-3 py-2 rounded border ${isMe ? 'border-yellow-400' : 'border-grey'}`;
+    playerScoreElement.className = `flex flex-row items-center gap-3 px-4 py-3 rounded-lg bg-dark-input ${isMe ? 'border-2 border-yellow-400 shadow-lg shadow-yellow-400/20' : 'border border-gray-700'}`;
 
-    const colorSwatch = `<span class="w-4 h-4 rounded inline-block" style="background:${p.color || '#666'}"></span>`;
-    const name = `<span class="text-grey ${isMe ? 'font-bold' : ''}">${escapeHtml(p.name)}</span>`;
-    const scoreText = `<span class="text-white font-semibold">${score}</span>`;
-    const status = isAlive ? '' : '<span class="text-red-400 text-xs ml-1">(Dead)</span>';
+    const colorSwatch = `<span class="w-5 h-5 rounded-full inline-block shadow-sm" style="background:${p.color || '#666'}"></span>`;
+    const name = `<span class="text-grey ${isMe ? 'font-bold text-white' : 'font-medium'}">${escapeHtml(p.name)}</span>`;
+    const scoreText = `<span class="text-white font-bold text-lg">${score}</span>`;
+    const status = isAlive ? '' : `<span class="text-red-400 text-xs ml-2 font-medium">(Dead)</span>`;
     
-    playerScoreElement.innerHTML = `${colorSwatch}${name}: ${scoreText}${status}`;
+    playerScoreElement.innerHTML = `${colorSwatch}${name}<span class="text-grey mx-1">:</span>${scoreText}${status}`;
     playersScoreList.appendChild(playerScoreElement);
   });
 }
@@ -406,7 +412,7 @@ socket.on('game:started', (info) => {
   initGrid();
   lobbySection.hidden = true;
   gameSection.hidden = false;
-  statusSpan.textContent = 'Game running';
+  statusSpan.textContent = '';
   // make sure render loop is running
   startRenderLoop();
   soundManager.play('gameStart');
@@ -474,16 +480,28 @@ socket.on('game:ended', (payload) => {
 socket.on('game:paused', ({ playerName }) => {
   // Display message to all players
   statusSpan.textContent = `Game paused by ${playerName}`;
+  const statusRow = document.getElementById('statusRow');
+  if (statusRow) {
+    statusRow.style.display = 'block';
+  }
 });
 
-// Resume message
+// Resume message - hide status when game resumes
 socket.on('game:resumed', ({ playerName }) => {
-  statusSpan.textContent = `Game resumed by ${playerName}`;
+  statusSpan.textContent = '';
+  const statusRow = document.getElementById('statusRow');
+  if (statusRow) {
+    statusRow.style.display = 'none';
+  }
 });
 
 // Quit message
 socket.on('game:playerQuit', ({ playerName }) => {
   statusSpan.textContent = `Game quit by ${playerName}`;
+  const statusRow = document.getElementById('statusRow');
+  if (statusRow) {
+    statusRow.style.display = 'block';
+  }
 });
 
 // Button event listeners
@@ -607,7 +625,7 @@ function fitGrid() {
 
   if (!gameGrid) return;
 
-  const maxW = Math.min(900, window.innerWidth - 40);
+  const maxW = Math.min(900, window.innerWidth - 200); // More space for padding
   const maxH = Math.min(600, window.innerHeight - 200);
   cellSize = Math.floor(Math.min(maxW / grid.w, maxH / grid.h));
   

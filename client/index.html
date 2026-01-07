@@ -4,9 +4,20 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
   <title>Multiplayer Snake</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Electrolize&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
   <link rel="stylesheet" href="./src/styles.css">
   <style>
+    /* Apply Electrolize font globally - retro game style */
+    .page-container-bg {
+      background-color: #303030;
+    }
+    body {
+      font-family: 'Electrolize', sans-serif;
+    }
+    
     /* Ensure sections are properly hidden */
     section[hidden] {
       display: none !important;
@@ -16,11 +27,22 @@
       display: grid;
       grid-template-columns: repeat(30, 1fr);
       grid-template-rows: repeat(20, 1fr);
+      visibility: hidden; /* Hide until initialized to prevent flash */
+    }
+    
+    #gameGrid.initialized {
+      visibility: visible; /* Show after initialization */
     }
 
     .grid-cell {
-      border: 1px solid rgba(0, 0, 0, 0.1);
+      border: 1px solid #333333;
       aspect-ratio: 1;
+      box-sizing: border-box;
+    }
+    
+    #gameGrid {
+      box-sizing: border-box;
+      overflow: hidden;
     }
     
     /* Toggle Switch for menu */
@@ -82,17 +104,32 @@
     }
     .modal-content {
       background-color: #232323;
-      border: 2px solid #898888;
+      border: none;
       border-radius: 8px;
       padding: 2rem;
       max-width: 500px;
       width: 90%;
       text-align: center;
     }
+    
+    /* HUD Timer and Score styling */
+    #hud > div > div {
+      min-width: 100px;
+    }
+    
+    /* Scoreboard card styling */
+    #playersScoreList > div {
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    #playersScoreList > div:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    }
   </style>
 
 </head>
-<body class="bg-gray-900 min-h-screen">
+<div class="min-h-screen page-container-bg">
   
   <!-- Join Section -->
   <section id="join" class="min-h-screen flex flex-col items-center justify-center py-8">
@@ -169,37 +206,53 @@
 
   <!-- Game Section -->
   <section id="game" hidden class="min-h-screen flex flex-col items-center justify-center py-8">
-    <div class="bg-dark flex flex-col items-center justify-center p-8 gap-4 max-w-4xl mx-auto rounded-xl">
-      <div id="hud" class="flex flex-row items-center justify-center gap-4 w-full flex-wrap">
-        <span id="timer" class="text-grey">Elapsed: 0s</span>
-        <span id="score" class="text-grey">Score: 0</span>
-        <span id="status" class="text-grey"></span>
+    <div class="flex bg-dark flex-col items-center justify-center p-8 gap-4 max-w-6xl mx-auto rounded-xl">
+      <!-- HUD Row 1: Timer, Score, Menu -->
+      <div id="hud" class="flex flex-row items-center justify-between gap-4 w-full">
+        <div class="flex flex-row items-center gap-6">
+          <div class="bg-dark-input px-4 py-2 rounded-lg border border-grey">
+            <span class="text-grey text-sm">Time</span>
+            <span id="timer" class="text-white font-semibold ml-2">0s</span>
+          </div>
+          <div class="bg-dark-input px-4 py-2 rounded-lg border border-grey">
+            <span class="text-grey text-sm">Score</span>
+            <span id="score" class="text-white font-semibold ml-2">0</span>
+          </div>
+        </div>
         <button 
           id="menuBtn"
-          class="bg-transparent text-grey border border-grey rounded-md p-1 px-2 hover:bg-gray-800 transition"
+          class="bg-transparent text-grey border border-grey rounded-md px-4 py-2 hover:bg-gray-800 transition"
         >
-          Menu
-        </button>
-        <button 
-          id="leaveBtn"
-          class="bg-transparent text-grey border border-grey rounded-md p-1 px-2 hover:bg-gray-800 transition"
-        >
-          Leave to Lobby
+          MENU
         </button>
       </div>
       
-    <!-- ADD THIS NEW SCOREBOARD SECTION -->
-    <div id="scoreboard" class="w-full mb-4">
-      <h3 class="text-grey text-lg mb-2 text-center">Scores</h3>
+      <!-- HUD Row 2: Status messages -->
+      <div id="statusRow" class="w-full">
+        <span id="status" class="text-grey text-center block"></span>
+      </div>
+      
+    <!-- Scoreboard Section -->
+    <div id="scoreboard" class="w-full mb-2">
       <div id="playersScoreList" class="flex flex-row gap-4 flex-wrap justify-center">
         <!-- Player scores will be inserted here by JavaScript -->
       </div>
     </div>
     
       
-      <div id="gameCanvasWrap" class="mt-4">
-        <div id="gameGrid" class="bg-white border border-grey rounded-lg game-grid"></div>
+      <div id="gameCanvasWrap" class="mt-2 p-6">
+        <div id="gameGrid" class="rounded-lg game-grid" style="background-color: #000000;"></div>
         <!-- 600 cell divs will be created here by JavaScript later -->
+      </div>
+      
+      <!-- Leave Button - Moved to bottom -->
+      <div class="w-full mt-4 flex justify-center">
+        <button 
+          id="leaveBtn"
+          class="bg-transparent text-grey border border-grey rounded-md px-6 py-2 hover:bg-gray-800 transition"
+        >
+          Leave to Lobby
+        </button>
       </div>
     </div>
     
@@ -257,10 +310,10 @@
     <!-- Result Modal -->
     <div id="resultModal" hidden class="modal-overlay">
       <div class="modal-content">
-        <h1 class="text-grey text-3xl font-semibold mb-4">Game Over</h1>
+        <h1 class="text-grey text-3xl font-semibold mb-4">GAMEOVER</h1>
         <div class="flex flex-col items-center justify-center gap-3 mb-6">
-          <p class="text-grey text-xl">
-            Winner: <span id="winnerName" class="text-white font-bold">-</span>
+          <p class="text-grey text-xl mt-4">
+            <span class="text-2xl mr-3">🏆</span>Winner: <span id="winnerName" class="text-white font-bold">-</span>
           </p>
           <p class="text-grey">
             Final Score: <span id="finalScore" class="text-white">0 points</span>

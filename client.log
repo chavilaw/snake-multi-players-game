@@ -1,0 +1,18 @@
+
+> client@0.0.0 dev
+> vite
+
+
+  VITE v7.3.0  ready in 130 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: use --host to expose
+10:03:46 PM [vite] (client) page reload index.html
+10:04:12 PM [vite] (client) page reload index.html
+10:04:38 PM [vite] (client) page reload index.html
+10:04:47 PM [vite] (client) page reload index.html
+10:06:18 PM [vite] (client) page reload index.html
+10:06:58 PM [vite] (client) page reload index.html
+10:07:55 PM [vite] (client) page reload index.html
+10:07:57 PM [vite] (client) page reload index.html
+10:08:25 PM [vite] (client) page reload index.html
