@@ -16,7 +16,7 @@ A real-time multiplayer Snake game built with Node.js, Express, Socket.io, and v
 ## Tech Stack
 
 - **Backend**: Node.js, Express, Socket.io
-- **Frontend**: Vanilla JavaScript, HTML5 Canvas, Vite
+- **Frontend**: Vanilla JavaScript, DOM elements (no Canvas), Vite
 - **Styling**: Tailwind CSS
 
 ## Prerequisites
@@ -59,6 +59,58 @@ npm run dev
 ```
 
 The Vite dev server will start (typically on `http://localhost:5173`). Open this URL in your browser to play the game.
+
+## Exposing the Game to the Internet
+
+To allow players to join from different computers (not just localhost), you need to expose your server to the internet. Here are some options:
+
+### Option 1: Using ngrok (Recommended for testing)
+
+1. **Install ngrok**: Download from https://ngrok.com/download and install
+2. **Start your backend server** (port 3000):
+   ```bash
+   cd server
+   npm start
+   ```
+3. **Start ngrok** in a new terminal:
+   ```bash
+   ngrok http 3000
+   ```
+4. **Copy the HTTPS URL** provided by ngrok (e.g., `https://abc123.ngrok.io`)
+   - You'll see both HTTP and HTTPS URLs - use the HTTPS one
+5. **Update frontend connection**:
+   - Option A: Update `client/main.js` line 3 to use ngrok URL:
+     ```javascript
+     const socket = io('https://abc123.ngrok.io');
+     ```
+   - Option B: Update `client/vite.config.js` proxy target to ngrok URL:
+     ```javascript
+     '/socket.io': {
+       target: 'https://abc123.ngrok.io',
+       ws: true,
+       changeOrigin: true
+     }
+     ```
+6. **Restart your frontend dev server** if you changed vite.config.js
+7. **Share the frontend URL** (localhost:5173) with other players - they'll connect through ngrok automatically
+
+**Note**: The ngrok URL changes each time you restart ngrok (unless you have a paid plan with a fixed domain). You'll need to update the connection URL each time.
+
+### Option 2: Using Railway, Heroku, or similar
+
+Deploy your server to a cloud platform:
+- **Railway**: https://railway.app
+- **Heroku**: https://heroku.com
+- **Render**: https://render.com
+
+After deployment, update the frontend Socket.io connection to use your deployed server URL.
+
+### Option 3: Port Forwarding (Advanced)
+
+If you have access to your router:
+1. Forward port 3000 to your computer's local IP
+2. Share your public IP address with players
+3. Ensure firewall allows connections on port 3000
 
 ## Game Rules
 
