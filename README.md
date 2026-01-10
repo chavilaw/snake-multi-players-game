@@ -78,21 +78,21 @@ To allow players to join from different computers (not just localhost), you need
    ```
 4. **Copy the HTTPS URL** provided by ngrok (e.g., `https://abc123.ngrok.io`)
    - You'll see both HTTP and HTTPS URLs - use the HTTPS one
-5. **Update frontend connection**:
-   - Option A: Update `client/main.js` line 3 to use ngrok URL:
-     ```javascript
-     const socket = io('https://abc123.ngrok.io');
+5. **Update frontend connection** using environment variable:
+   - Start your frontend with the ngrok URL:
+     ```bash
+     cd client
+     VITE_SERVER_URL=https://abc123.ngrok.io npm run dev
      ```
-   - Option B: Update `client/vite.config.js` proxy target to ngrok URL:
-     ```javascript
-     '/socket.io': {
-       target: 'https://abc123.ngrok.io',
-       ws: true,
-       changeOrigin: true
-     }
+   - Or create a `.env` file in the `client/` directory:
      ```
-6. **Restart your frontend dev server** if you changed vite.config.js
+     VITE_SERVER_URL=https://abc123.ngrok.io
+     ```
+     Then just run `npm run dev` normally
+6. **Restart your frontend dev server** after setting the environment variable
 7. **Share the frontend URL** (localhost:5173) with other players - they'll connect through ngrok automatically
+
+**Note**: For local development (without ngrok), just run `npm run dev` normally - it will default to `http://localhost:3000`
 
 **Note**: The ngrok URL changes each time you restart ngrok (unless you have a paid plan with a fixed domain). You'll need to update the connection URL each time.
 

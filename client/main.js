@@ -117,9 +117,13 @@ function updateCell(x, y, color, opacity, border) {
     cell.style.opacity = opacity;
   }
 
-  // Snake heads
-  if (border) {
-    cell.style.border = border;
+  // Snake heads (or body segments with border='none')
+  if (border !== undefined) {
+    if (border === 'none') {
+      cell.style.border = 'none';
+    } else {
+      cell.style.border = border;
+    }
   }
 }
 
@@ -206,8 +210,8 @@ function drawInterpolatedState(state) {
     window.gridCells.forEach(cell => {
       cell.style.backgroundColor = '#000000';
       cell.style.opacity = '1';
-      // Keep grid lines visible - don't remove border
-      // cell.style.border = 'none'; // Removed to keep grid lines visible
+      // Reset border to default grid line (will be overridden by snake/food)
+      cell.style.border = '1px solid #333333';
     });
   }
 
@@ -229,7 +233,8 @@ function drawInterpolatedState(state) {
       const color = p.color || '#666';
 
       const rgbaColor = colorWithAlpha(color, alphaFade);
-      updateCell(x, y, rgbaColor);
+      // Remove border for body segments to avoid grid line "trace" effect
+      updateCell(x, y, rgbaColor, undefined, 'none');
     }
   }
 
