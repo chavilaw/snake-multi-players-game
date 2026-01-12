@@ -5,6 +5,7 @@ const serverUrl = process.env.VITE_SERVER_URL || 'http://localhost:3000';
 
 export default defineConfig({
   server: {
+    host: '0.0.0.0', // Allow external connections (for mobile devices on same network)
     port: 5173,
     // Proxy websocket and /api to the backend during development
     proxy: {
