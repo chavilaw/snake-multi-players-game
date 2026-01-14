@@ -22,18 +22,31 @@ FRONTEND_RUNNING=false
 
 if lsof -i :3000 > /dev/null; then
     BACKEND_RUNNING=true
+    echo -e "${GREEN}✓ Backend server is running on port 3000${NC}"
 else
-    echo -e "${YELLOW}Warning: Port 3000 (backend) is not in use.${NC}"
-    echo "Make sure your backend server is running first."
-    echo "You can start it with: ./start.sh or cd server && npm start"
+    echo -e "${RED}✗ Backend server is NOT running on port 3000${NC}"
+    echo -e "${YELLOW}ERROR: You must start your backend server BEFORE running ngrok!${NC}"
+    echo ""
+    echo "Start your servers with:"
+    echo "  ./start.sh"
+    echo ""
+    echo "Or manually:"
+    echo "  cd server && npm start"
+    exit 1
 fi
 
 if lsof -i :5173 > /dev/null; then
     FRONTEND_RUNNING=true
+    echo -e "${GREEN}✓ Frontend server is running on port 5173${NC}"
 else
-    echo -e "${YELLOW}Warning: Port 5173 (frontend) is not in use.${NC}"
-    echo "Make sure your frontend server is running first."
+    echo -e "${YELLOW}⚠ Frontend server is NOT running on port 5173${NC}"
     echo "You can start it with: ./start.sh or cd client && npm run dev"
+    echo ""
+    read -p "Continue with ngrok anyway? (y/n) " -n 1 -r
+    echo
+    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        exit 1
+    fi
 fi
 
 # Check if ngrok is already running
