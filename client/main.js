@@ -619,6 +619,9 @@ window.addEventListener('keydown', (ev) => {
   else if (key === 'ArrowDown' || key === 's') dir = 'down';
   else if (key === 'ArrowLeft' || key === 'a') dir = 'left';
   else if (key === 'ArrowRight' || key === 'd') dir = 'right';
+  else if (key === 'p') {
+      socket.emit('player:pause');
+    }
   if (dir) {
     socket.emit('player:direction', { dir });
     ev.preventDefault();
